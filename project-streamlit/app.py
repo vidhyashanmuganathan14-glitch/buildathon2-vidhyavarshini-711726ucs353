@@ -1,59 +1,57 @@
-"""
-My Buildathon 2 project (Streamlit)
-TODO: change this line to your project name
-
-Run (terminal inside the project-streamlit folder):
-    streamlit run app.py
-
-This boilerplate already works: you type something, click Add, and it shows a list.
-Keep the 7-part structure, and replace the example parts with YOUR idea.
-"""
 import streamlit as st
+import random
 
-# ---------- 1. Page setup ----------
-# TODO: your app's name and an emoji
-st.set_page_config(page_title="My Project", page_icon="🚀")
+st.title("💎 Treasure Hunt Game")
+st.write("5x5 box la 3 Treasure, 3 Bomb olinjirukku. Treasure edutha +100, Bomb patta Game Over!")
 
+# Game setup
+if "board" not in st.session_state:
+    st.session_state.board = ["empty"] * 25
+    positions = random.sample(range(25), 6)
+    for i in positions[:3]:
+        st.session_state.board[i] = "treasure"
+    for i in positions[3:]:
+        st.session_state.board[i] = "bomb"
+    st.session_state.opened = [False]*25
+    st.session_state.score = 0
+    st.session_state.game_over = False
+    st.session_state.found = 0
 
-# ---------- 2. Memory (session_state) ----------
-# Everything your app must REMEMBER between clicks goes here.
-# (Remember: every click reruns this whole file from the top.)
-# TODO: add what your app needs, e.g. st.session_state.score = 0
-if "entries" not in st.session_state:
-    st.session_state.entries = []
+st.subheader(f"Score: {st.session_state.score} | Treasure Found: {st.session_state.found}/3")
 
+# 5x5 grid
+for row in range(5):
+    cols = st.columns(5)
+    for col in range(5):
+        idx = row*5 + col
+        with cols[col]:
+            if st.session_state.opened[idx]:
+                if st.session_state.board[idx] == "treasure":
+                    st.button("💎", key=f"b{idx}", disabled=True)
+                elif st.session_state.board[idx] == "bomb":
+                    st.button("💣", key=f"b{idx}", disabled=True)
+                else:
+                    st.button("⬜", key=f"b{idx}", disabled=True)
+            else:
+                if st.button("❓", key=f"b{idx}", disabled=st.session_state.game_over):
+                    st.session_state.opened[idx] = True
+                    if st.session_state.board[idx] == "treasure":
+                        st.session_state.score += 100
+                        st.session_state.found += 1
+                        st.toast("Treasure kedaichuduchu!")
+                    elif st.session_state.board[idx] == "bomb":
+                        st.session_state.game_over = True
+                        st.error("Ayyo! Bomb vedichuduchu! Game Over!")
+                    else:
+                        st.session_state.score += 10
+                    st.rerun()
 
-# ---------- 3. Sidebar (optional) ----------
-with st.sidebar:
-    st.header("About")
-    st.write("TODO: one line about your app, and your name")
+if st.session_state.found == 3:
+    st.success("DEI! Ne than Winner! Ella Treasure um eduthuta! 🏆")
+    st.balloons()
+    st.session_state.game_over = True
 
-
-# ---------- 4. Title ----------
-st.title("🚀 My Project")
-st.caption("TODO: say in one sentence what your app does")
-
-
-# ---------- 5. Inputs ----------
-# TODO: replace with your inputs (text_input, number_input, selectbox, slider...)
-text = st.text_input("Type something")
-
-
-# ---------- 6. Action + logic ----------
-# TODO: replace with what should happen when the user clicks
-if st.button("Add"):
-    if text:
-        st.session_state.entries.append(text)
-        st.success(f"Added: {text}")
-    else:
-        st.warning("Please type something first.")
-
-
-# ---------- 7. Output ----------
-# TODO: show your results: st.write, st.metric, st.table, st.bar_chart...
-st.subheader("Your items")
-if st.session_state.entries:
-    for number, item in enumerate(st.session_state.entries, start=1):
-        st.write(f"{number}. {item}")
-else:
-    st.info("Nothing yet. Add something above!")
+if st.button("🔄 Puthu Game"):
+    for k in list(st.session_state.keys()):
+        del st.session_state[k]
+    st.rerun()
